@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SETI-PROTO v0.6</title>
-<meta name="claude:search" content="Site d'archives fictif pour un court métrage de found footage : l'ordinateur de deux chercheuses amateures de signaux extraterrestres. On se connecte avec un mot de passe, puis on ouvre six dossiers (journal, croquis, sons, transmission, archive 1977, dernière connexion). Style terminal vert phosphore sur fond noir, lignes de balayage, pensé pour le téléphone.">
+<meta name="claude:search" content="Site d'archives fictif pour un court métrage de found footage : l'ordinateur de deux chercheuses amateures de signaux extraterrestres. Après une connexion automatique, on ouvre six dossiers (journal avec pages de carnet scannées, croquis, sons, transmission, archive 1977, dernière connexion). Style terminal vert phosphore sur fond noir, lignes de balayage, pensé pour le téléphone.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -34,21 +34,14 @@ header small{font-size:16px;color:var(--dim)}
 .box{width:100%;max-width:420px;border:1px solid var(--dim);padding:24px 20px}
 .box h1{font:400 40px/1.05 VT323,monospace;margin:0 0 6px}
 .box p{margin:0 0 18px;color:var(--dim)}
-label{display:block;margin-bottom:6px}
-.row{display:flex;gap:8px}
-input{flex:1;font:16px "IBM Plex Mono",monospace;color:var(--g);background:#071209;border:1px solid var(--dim);padding:10px;min-height:44px;letter-spacing:.3em}
 #msg{min-height:3em;margin-top:14px}
-.err{color:var(--r)}
-.ok{color:var(--g)}
 </style>
 <section id="login">
-  <form class="box" id="lf" autocomplete="off">
+  <div class="box">
     <h1>ACCÈS ARCHIVES</h1>
-    <p>Poste de R. et N. — session verrouillée</p>
-    <label for="pw">MOT DE PASSE</label>
-    <div class="row"><input id="pw" inputmode="numeric" maxlength="8" aria-describedby="msg"><button type="submit">OK</button></div>
-    <div id="msg" aria-live="polite"></div>
-  </form>
+    <p>Poste de R. et N.</p>
+    <div id="msg" aria-live="polite">CONNEXION AU POSTE<span class="rec">_</span></div>
+  </div>
 </section>
 
 <style>
@@ -89,116 +82,104 @@ pre{white-space:pre-wrap;margin:0 0 18px;font:inherit}
 .wave i{position:absolute;inset:0 auto 0 0;width:0;background:var(--g)}
 .stamp{display:inline-block;border:2px solid var(--r);color:var(--r);padding:2px 10px;transform:rotate(-3deg);margin-bottom:14px;font-weight:600}
 .yt{display:inline-block;margin-top:8px;padding:12px 18px;border:1px solid var(--r);color:var(--r);text-decoration:none}
-.paper{background:#ece5d3;color:#2b2a26;text-shadow:none;padding:14px;box-shadow:0 0 0 1px #000,0 8px 24px rgba(0,0,0,.6);transform:rotate(-.6deg);overflow:auto}
-.paper svg{display:block;width:100%;min-width:520px;height:auto}
 .hint{font-size:12px;color:var(--dim);margin-top:10px}
+.page{display:block;width:100%;padding:0;border:0;background:none;margin:6px 0 22px;min-height:0}
+.page img{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 18px rgba(0,0,0,.6))}
+.page.wide{overflow-x:auto}
+.page.wide img{min-width:640px}
+.vid{display:block;width:100%;height:auto;border:1px solid var(--dim);background:#000;margin:0 0 6px}
+.cap{font-size:12px;color:var(--dim);margin:-14px 0 22px}
+#lb{position:fixed;inset:0;z-index:40;background:rgba(2,5,3,.96);overflow:auto;-webkit-overflow-scrolling:touch}
+#lb img{display:block;width:100%;height:auto;max-width:none}
+#lb.zoom img{width:220%}
+#lb:not(.zoom){display:grid;place-items:center}
+#lb .x{position:fixed;top:8px;right:8px;z-index:41;background:var(--bg)}
+#lb .z{position:fixed;top:8px;left:8px;z-index:41;background:var(--bg)}
 </style>
 <section id="win" class="hidden" role="dialog" aria-modal="true" aria-labelledby="wt">
   <div class="bar"><h2 id="wt"></h2><button id="close" aria-label="Fermer le dossier">✕ FERMER</button></div>
   <div class="body" id="wb"></div>
 </section>
+<div id="lb" class="hidden" role="dialog" aria-modal="true" aria-label="Page du carnet en grand"><button class="z" id="lbz">＋ ZOOM</button><button class="x" id="lbx">✕ FERMER</button><img id="lbi" alt=""></div>
 
 <script>
 {
-/* ====== RÉGLAGES À COMPLÉTER ======
-   Mettre ici les .mp3 (même dossier que la page) et le lien YouTube.
-   Tant qu'un son vaut null, un son provisoire synthétisé est joué. */
-const SONS={
-  gazouillis:null,      // "sons/01_trois_gazouillis.mp3"
-  reponse:null,         // "sons/02_reponse_trois_impulsions.mp3"
-  signal1841:null,      // "sons/05_signal_1841.mp3"
-  transmission:null,    // "sons/06_transmission_voix_alien_22s.mp3"
-  archive1977:null,     // "sons/07_archive_1977_bande_magnetique.mp3"
-  machine:null,         // "sons/04_bruit_machine_boucle_30s.mp3"
-  glitch:null           // "sons/08_glitch_message.mp3"
-};
-const CROQUIS=null;     // "croquis-machine-le-combine.webp"
+/* ====== RÉGLAGES ======
+   Lien YouTube de la vidéo « 09:06 » : le coller entre guillemets. */
 const YOUTUBE=null;     // "https://youtu.be/xxxxxxxx"
-const MDP="1420";
+
+const S='sons/';
+const SONS={
+  gazouillis:S+'01_trois_gazouillis.mp3',
+  reponse:S+'02_reponse_trois_impulsions.mp3',
+  impulsion:S+'03_impulsion_grave.mp3',
+  signal1841:S+'05_signal_1841.mp3',
+  transmission:S+'11_transmission_finale.mp3',
+  voixgrave:S+'09_voix_claire_grave.mp3',
+  archive1977:S+'07_archive_1977.mp3',
+  chuchote:S+'10_voix_chuchotee.mp3',
+  machine:S+'04_bruit_machine_boucle.mp3'
+};
+const GLITCH=[1,2,3,4].map(n=>S+`08_glitch_${n}.mp3`);
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-/* horloge */
-const tick=()=>{const d=new Date();$('#clock').textContent=d.toLocaleTimeString('fr-FR')};tick();setInterval(tick,1000);
+const tick=()=>{$('#clock').textContent=new Date().toLocaleTimeString('fr-FR')};tick();setInterval(tick,1000);
 
-/* ---- audio ---- */
-let ac=null,cur=null;
-const ctx=()=>ac||(ac=new (window.AudioContext||window.webkitAudioContext)());
-function beep(c,t,f,d,type='sine',v=.25,f2){const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05)}
-function noise(c,t,d,v=.06){const b=c.createBuffer(1,c.sampleRate*d,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1);const s=c.createBufferSource(),g=c.createGain(),fl=c.createBiquadFilter();fl.type='bandpass';fl.frequency.value=1800;s.buffer=b;g.gain.value=v;s.connect(fl).connect(g).connect(c.destination);s.start(t);s.stop(t+d)}
-const SYN={
-  gazouillis:c=>{const t=c.currentTime+.05;noise(c,t,3,.03);[0,.6,1.2].forEach(k=>beep(c,t+k,1800,.35,'sine',.25,3400));return 3},
-  reponse:c=>{const t=c.currentTime+.05;[0,.5,1].forEach(k=>beep(c,t+k,220,.18,'square',.2));return 1.6},
-  signal1841:c=>{const t=c.currentTime+.05;noise(c,t,9,.03);[0,.6,1.2].forEach(k=>beep(c,t+k,1800,.35,'sine',.22,3400));[2.6,3.1,3.6].forEach(k=>beep(c,t+k,220,.18,'square',.18));[4.8,5.4,6].forEach(k=>beep(c,t+k,1800,.35,'sine',.22,3400));beep(c,t+7.2,40,1.8,'sawtooth',.35,30);return 9},
-  transmission:c=>{const t=c.currentTime+.05;noise(c,t,8,.04);for(let i=0;i<18;i++)beep(c,t+i*.42,180+Math.random()*260,.38,'sawtooth',.08,120+Math.random()*200);return 8},
-  archive1977:c=>{const t=c.currentTime+.05;noise(c,t,6,.07);[1,1.6,2.2].forEach(k=>beep(c,t+k,1700,.35,'triangle',.15,3000));[3.4,3.9,4.4].forEach(k=>beep(c,t+k,1700,.35,'triangle',.15,3000));return 6},
-  glitch:c=>{const t=c.currentTime;noise(c,t,.18,.12);beep(c,t,900,.12,'square',.06,200);return .3}
-};
-function stopCur(){if(!cur)return;try{cur.stop()}catch(e){}cur=null}
+/* ---- lecteurs audio ---- */
+let cur=null;
+const resetAll=()=>document.querySelectorAll('.player').forEach(p=>{p.querySelector('button').textContent='▶ Écouter';const i=p.querySelector('.wave i');i.style.transition='none';i.style.width='0'});
+function stopCur(){if(!cur)return;cur.a.pause();cur=null;resetAll()}
 function play(key,btn){
   if(cur&&cur.key===key){stopCur();return}
   stopCur();
   const bar=btn.closest('.player').querySelector('.wave i');
-  const reset=()=>{btn.textContent='▶ Écouter';bar.style.transition='none';bar.style.width='0'};
-  document.querySelectorAll('.player button').forEach(b=>b.textContent='▶ Écouter');
-  btn.textContent='■ Stop';
-  let dur,stopFn;
-  if(SONS[key]){const a=new Audio(SONS[key]);a.play().catch(reset);a.onended=()=>{reset();cur=null};a.onloadedmetadata=()=>{bar.style.transition=`width ${a.duration}s linear`;bar.style.width='100%'};stopFn=()=>{a.pause();reset()}}
-  else{try{const c=ctx();c.resume();dur=SYN[key](c);const id=setTimeout(()=>{reset();cur=null},dur*1000);bar.style.transition='none';bar.style.width='0';requestAnimationFrame(()=>{bar.style.transition=`width ${dur}s linear`;bar.style.width='100%'});stopFn=()=>{clearTimeout(id);c.suspend().then(()=>{ac.close();ac=null});reset()}}catch(e){reset();return}}
-  cur={key,stop:stopFn};
+  const a=new Audio(SONS[key]);
+  cur={key,a};btn.textContent='■ Stop';
+  a.ontimeupdate=()=>{if(a.duration){bar.style.transition='width .25s linear';bar.style.width=(a.currentTime/a.duration*100)+'%'}};
+  a.onended=()=>{cur=null;resetAll()};
+  a.play().catch(()=>{cur=null;resetAll()});
 }
-const player=(key,titre,sous)=>`<div class="player"><div class="t">${titre}<small>${sous}${SONS[key]?'':' · son provisoire'}</small></div><button data-k="${key}">▶ Écouter</button><div class="wave"><i></i></div></div>`;
+const player=(key,titre,sous)=>`<div class="player"><div class="t">${titre}<small>${sous}</small></div><button data-k="${key}">▶ Écouter</button><div class="wave"><i></i></div></div>`;
 
-/* ambiance */
-let ambNode=null;
+/* ---- bruit de la machine (lancé par le spectateur) ---- */
+let amb=null;
 $('#amb').onclick=()=>{
-  if(ambNode){ambNode.stop();ambNode=null;$('#amb').textContent='▶ Activer le bruit de la machine';return}
-  if(SONS.machine){const a=new Audio(SONS.machine);a.loop=true;a.volume=.4;a.play().catch(()=>{});ambNode={stop:()=>a.pause()}}
-  else{const c=ctx();c.resume();const o=c.createOscillator(),g=c.createGain();o.type='sawtooth';o.frequency.value=50;g.gain.value=.03;o.connect(g).connect(c.destination);o.start();ambNode={stop:()=>o.stop()}}
+  if(amb){amb.pause();amb=null;$('#amb').textContent='▶ Activer le bruit de la machine';return}
+  amb=new Audio(SONS.machine);amb.loop=true;amb.volume=.35;amb.play().catch(()=>{amb=null});
   $('#amb').textContent='■ Couper le bruit de la machine';
 };
 
-/* ---- croquis ---- */
-const sketch=CROQUIS?`<img src="${CROQUIS}" alt="Croquis de la machine Le Combiné, carnet de Nargis" style="display:block;width:100%">`:
-`<svg viewBox="0 0 640 420" font-family="'Comic Sans MS','Segoe Print',cursive" fill="none" stroke="#2b2a26" stroke-width="2" stroke-linecap="round">
-<text x="20" y="34" fill="#2b2a26" stroke="none" font-size="24">LE COMBINÉ — v3</text>
-<path d="M150 300 Q140 200 200 180 L380 180 Q440 200 430 300 Z"/>
-<circle cx="290" cy="245" r="52"/><circle cx="290" cy="245" r="16"/>
-${[...Array(10)].map((_,i)=>{const a=(-60+i*28)*Math.PI/180;return `<circle cx="${290+36*Math.cos(a)}" cy="${245+36*Math.sin(a)}" r="7"/>`}).join('')}
-<path d="M170 170 Q290 110 410 170" stroke-width="10"/>
-<path d="M430 270 q60 10 70 60 t40 40" stroke-dasharray="4 5"/>
-<rect x="520" y="360" width="80" height="40"/><text x="530" y="386" fill="#2b2a26" stroke="none" font-size="15">ampli</text>
-<rect x="250" y="306" width="80" height="16" fill="#c9a24a" stroke="#2b2a26"/>
-<path d="M250 314 L120 350"/><text x="20" y="370" fill="#2b2a26" stroke="none" font-size="15">piézo collé sous le boîtier</text>
-<text x="30" y="395" fill="#a3261c" stroke="none" font-size="15">capte les vibrations… ET émet si on tape !!</text>
-<path d="M440 120 L360 175"/><text x="430" y="90" fill="#2b2a26" stroke="none" font-size="15">antenne (cintre)</text>
-<text x="430" y="112" fill="#2b2a26" stroke="none" font-size="15">réglée sur</text>
-<text x="520" y="114" fill="#1d3fa0" stroke="none" font-size="26">1420</text>
-<text x="583" y="114" fill="#1d3fa0" stroke="none" font-size="15">MHz</text>
-<path d="M515 122 q35 10 70 0" stroke="#1d3fa0"/>
-<text x="20" y="80" fill="#2b2a26" stroke="none" font-size="14">règle n°1 : ON ÉCOUTE. on n'émet jamais.</text>
-</svg>`;
+/* ---- pages du carnet ---- */
+const page=(src,alt,cap,wide)=>`<button class="page${wide?' wide':''}" data-src="${src}" aria-label="Agrandir : ${alt}"><img src="${src}" alt="${alt}" loading="lazy"></button>${cap?`<p class="cap">${cap}</p>`:''}`;
+const IMG='img/';
 
 /* ---- dossiers ---- */
+const note=(w,j,t)=>`<div class="note ${w}"><b>${j}</b>${t}</div>`;
 const D=[
- {id:'journal',n:'JOURNAL_DE_RECHERCHE',html:()=>[
-   ['r','JOUR 1','On l\'a dit au café, on le fait. On commence par les entendre.'],
-   ['n','JOUR 7','Règle n°1 : on écoute. On n\'émet JAMAIS.<br>On ne sait pas qui d\'autre pourrait écouter.'],
-   ['n','JOUR 23','Le vieux téléphone du grenier marche mieux que tout le reste.<br>Le piézo capte les vibrations du boîtier. Problème : ça marche dans les deux sens. Si on tape dessus, ça émet.'],
-   ['r','JOUR 64','L\'ampli a grillé. Encore. Je déteste les soudures.'],
-   ['n','JOUR 140','Trouvé un vieux rapport sur un signal capté en 1977.<br>Même motif que celui qu\'on cherche. Je n\'ai pas encore dit à R. ce qui est arrivé à l\'équipe.'],
-   ['r','JOUR 183','ELLE MARCHE. Six mois. Demain on teste dehors !!']
- ].map(([w,j,t])=>`<div class="note ${w}"><b>${j}</b>${t}</div>`).join('')},
- {id:'proto',n:'PROTOTYPE',html:()=>`<div class="paper">${sketch}</div><p class="hint">Page du carnet de Nargis · glisser pour voir tout le croquis${CROQUIS?'':' · croquis provisoire, à remplacer par le scan'}</p>`},
+ {id:'journal',n:'JOURNAL_DE_RECHERCHE',html:()=>
+   note('r','JOUR 1','On l\'a dit au café, on le fait. On commence par les entendre.')+
+   note('n','JOUR 7','Règle n°1 : on écoute. On n\'émet JAMAIS.<br>On ne sait pas qui d\'autre pourrait écouter.')+
+   page(IMG+'carnet_jour12.webp','Carnet de Nargis, jour 12 : où écouter ?','Carnet · jour 12 · toucher pour agrandir')+
+   note('n','JOUR 23','Le vieux téléphone du grenier marche mieux que tout le reste.<br>Le piézo capte les vibrations du boîtier. Problème : ça marche dans les deux sens. Si on tape dessus, ça émet.')+
+   note('r','JOUR 64','L\'ampli a grillé. Encore. Je déteste les soudures.')+
+   note('n','JOUR 140','Trouvé un vieux rapport sur un signal capté en 1977.<br>Même motif que celui qu\'on cherche. Je n\'ai pas encore dit à R. ce qui est arrivé à l\'équipe.')+
+   note('r','JOUR 183','ELLE MARCHE. Six mois. Demain on teste dehors !!')+
+   `<div class="note n"><b>JOUR 184</b><span class="red">Dernière page du carnet.</span></div>`+
+   page(IMG+'carnet_jour184.webp','Carnet de Nargis, jour 184, 08:40','Carnet · jour 184 · 08:40 · la page s\'arrête là')},
+ {id:'proto',n:'PROTOTYPE',html:()=>page(IMG+'croquis_le_combine.webp','Croquis du prototype Le Combiné, schéma v4','Schéma v4 · jour 23 · toucher pour agrandir et zoomer',true)},
  {id:'signaux',n:'SIGNAUX_CAPTES',html:()=>`<pre>18:41:07 SIGNAL REÇU ▮ ▮ ▮
 <span class="o">18:41:09 RÉPONSE ÉMISE ▮ ▮ ▮</span>
 18:41:11 SIGNAL REÇU ▮ ▮ ▮
 <span class="red">18:41:15 IMPULSION BASSE FRÉQUENCE — ORIGINE INCONNUE</span></pre>
-${player('gazouillis','LE MOTIF','01 · trois gazouillis')}
-${player('reponse','LA RÉPONSE','02 · trois impulsions')}
-${player('signal1841','ENREGISTREMENT 18:41','05 · séquence complète')}`},
- {id:'trans',n:'TRANSMISSION_FINALE',html:()=>`${player('transmission','TRANSMISSION','06 · voix · 22 s')}
+${player('gazouillis','LE MOTIF','01 · trois gazouillis · 18:41:07')}
+${player('reponse','LA RÉPONSE','02 · trois impulsions · 18:41:09')}
+${player('impulsion','<span class="red">IMPULSION</span>','03 · basse fréquence · 18:41:15')}
+${player('signal1841','ENREGISTREMENT COMPLET','05 · séquence 18:41 · 14 s')}
+${page(IMG+'carnet_jour183.webp','Carnet de Nargis, jour 183 : analyse du signal de 18:41','Analyse de N. · jour 183 au soir')}`},
+ {id:'trans',n:'TRANSMISSION_FINALE',html:()=>`<video class="vid" src="video/ecran_scene5_analyse.mp4" poster="video/ecran_scene5_poster.jpg" controls playsinline preload="none"></video><p class="cap" style="margin:0 0 18px">Capture du programme · 09:04 · 32 s</p>
+${player('transmission','TRANSMISSION','11 · 25 s')}
 <pre><span class="d">INTERPRÉTATION PARTIELLE — FIABILITÉ 42 %</span>
 
 NE RÉPONDEZ PAS
@@ -206,7 +187,8 @@ VOUS AVEZ RÉPONDU
 ILS VOUS ONT À L'ŒIL
 NOUS NE POUVONS PLUS VOUS CACHER
 <span class="red">NOUS VOUS CACHIONS DEPUIS LONGTEMPS
-IL SUIT LE SIGNAL JUSQU'À LA SOURCE</span></pre>`},
+IL SUIT LE SIGNAL JUSQU'À LA SOURCE</span></pre>
+${player('voixgrave','VOIX ISOLÉE','09 · filtrée, ralentie · 13 s')}`},
  {id:'1977',n:'INCIDENT_1977',html:()=>`<div class="stamp">CLASSÉ</div>
 <pre>RAPPORT D'OBSERVATION
 Station d'écoute radio, 14 août 1977
@@ -220,11 +202,12 @@ Matériel en marche. Aucune trace de l'équipe.
 
 <span class="red">Recommandation : interdire toute émission sur cette fréquence.
 Ne jamais répondre au motif.</span></pre>
-${player('archive1977','BANDE MAGNÉTIQUE','07 · archive 1977')}`},
+${player('archive1977','BANDE MAGNÉTIQUE','07 · archive 1977 · 12 s')}`},
  {id:'last',n:'DERNIERE_CONNEXION',html:()=>`<pre>09:06:02 SIGNAL REÇU ▮ ▮ ▮ <span class="red">SOURCE : 0,0 KM</span>
 09:06:40 CONNEXION AU COMPTE « nargis »
 09:06:41 PUBLICATION VIDÉO : « 09:06 »
 09:06:41 UTILISATEUR : ———</pre>
+${player('chuchote','<span class="red">ENREGISTREMENT AUTO</span>','10 · micro du combiné · 09:06 · 15 s')}
 ${YOUTUBE?`<a class="yt" href="${esc(YOUTUBE)}" target="_blank" rel="noopener">▶ 09:06</a>`:`<span class="yt" aria-disabled="true">▶ 09:06 <span class="d">(lien à venir)</span></span>`}`}
 ];
 
@@ -233,32 +216,30 @@ const seen=new Set();
 const drawGrid=()=>{$('#grid').innerHTML=D.map(d=>`<button class="f${seen.has(d.id)?' seen':''}${d.id==='last'?' last':''}" data-id="${d.id}">${icon}<span>${d.n}</span></button>`).join('')};
 drawGrid();
 
-let lastBtn=null;
-$('#grid').onclick=e=>{const b=e.target.closest('.f');if(!b)return;lastBtn=b;openF(b.dataset.id)};
+let lastId=null;
+$('#grid').onclick=e=>{const b=e.target.closest('.f');if(b)openF(b.dataset.id)};
 function openF(id){
-  const d=D.find(x=>x.id===id);
+  lastId=id;const d=D.find(x=>x.id===id);
   $('#wt').textContent=d.n;$('#wb').innerHTML=d.html();
   const w=$('#win');w.classList.remove('hidden','glitch');void w.offsetWidth;w.classList.add('glitch');w.scrollTop=0;
-  try{if(SONS.glitch){new Audio(SONS.glitch).play().catch(()=>{})}else{const c=ctx();c.resume();SYN.glitch(c)}}catch(e){}
+  const g=new Audio(GLITCH[Math.floor(Math.random()*GLITCH.length)]);g.volume=.6;g.play().catch(()=>{});
   seen.add(id);$('#close').focus();
 }
-$('#wb').onclick=e=>{const b=e.target.closest('.player button');if(b)play(b.dataset.k,b)};
-const closeF=()=>{stopCur();$('#win').classList.add('hidden');drawGrid();const b=lastBtn&&$(`.f[data-id="${lastBtn.dataset.id}"]`);b&&b.focus()};
-$('#close').onclick=closeF;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#win').classList.contains('hidden'))closeF()});
-
-/* ---- connexion ---- */
-let fails=0;
-$('#lf').onsubmit=e=>{
-  e.preventDefault();
-  const v=$('#pw').value.trim(),m=$('#msg');
-  if(v===MDP){m.className='ok';m.textContent='ACCÈS AUTORISÉ…';setTimeout(()=>{$('#login').classList.add('hidden');$('#desk').classList.remove('hidden')},700);return}
-  fails++;m.className='err';
-  m.innerHTML=fails===1?'ACCÈS REFUSÉ.<br><span class="d">INDICE : la fréquence d\'écoute, en MHz. Elle est notée sur le prototype.</span>'
-   :fails===2?'ACCÈS REFUSÉ.<br><span class="d">INDICE : la raie de l\'hydrogène. 14__ MHz.</span>'
-   :'ACCÈS REFUSÉ.<br><span class="d">Post-it sur l\'écran : « 1 4 2 0 »</span>';
-  $('#pw').value='';
+$('#wb').onclick=e=>{
+  const b=e.target.closest('.player button');if(b){play(b.dataset.k,b);return}
+  const pg=e.target.closest('.page');if(pg){const i=pg.querySelector('img');$('#lbi').src=pg.dataset.src;$('#lbi').alt=i.alt;$('#lb').classList.remove('hidden','zoom');$('#lbz').textContent='＋ ZOOM';$('#lb').scrollTo(0,0);$('#lbx').focus()}
 };
+$('#lbz').onclick=()=>{const z=$('#lb').classList.toggle('zoom');$('#lbz').textContent=z?'－ ZOOM':'＋ ZOOM'};
+const closeLb=()=>$('#lb').classList.add('hidden');
+$('#lbx').onclick=closeLb;
+const closeF=()=>{stopCur();$('#win').classList.add('hidden');drawGrid();const b=lastId&&$(`.f[data-id="${lastId}"]`);b&&b.focus()};
+$('#close').onclick=closeF;
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#lb').classList.contains('hidden'))closeLb();else if(!$('#win').classList.contains('hidden'))closeF()});
+
+/* ---- connexion automatique ---- */
+const boot=['CONNEXION AU POSTE…','SESSION « nargis » RESTAURÉE','ACCÈS AUTORISÉ'];
+boot.forEach((t,i)=>setTimeout(()=>{$('#msg').textContent=t},400+i*450));
+setTimeout(()=>{$('#login').classList.add('hidden');$('#desk').classList.remove('hidden')},1800);
 }
 </script>
 </body>
